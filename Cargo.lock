@@ -7814,7 +7814,7 @@ dependencies = [
 [[package]]
 name = "reedline"
 version = "0.53.0"
-source = "git+https://github.com/FantomTchi7/reedline?branch=fishlike-insert#99d3febe073e8cb18bd261d2434023c05540fbc4"
+source = "git+https://github.com/FantomTchi7/reedline?branch=fishlike-insert#efdbf3c3d23e074578a89aae6a74097a59732f3f"
 dependencies = [
  "arboard",
  "crossterm",
