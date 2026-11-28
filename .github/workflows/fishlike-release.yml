@@ -1,0 +1,62 @@
+name: Release (fishlike)
+
+on:
+  push:
+    tags: ['*-fishlike.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and release
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ env.TAG }}
+
+    - name: Setup Rust toolchain
+      uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+      with:
+        cache: true
+        rustflags: ''
+
+    - name: Build
+      run: cargo build --release --locked --workspace --exclude nu-test-support
+
+    - name: Package
+      shell: pwsh
+      run: |
+        $stem = "nu-fishlike-$env:TAG-$env:TARGET"
+        $dist = "dist\$stem"
+        New-Item -ItemType Directory -Force $dist | Out-Null
+        Copy-Item target\release\nu.exe, target\release\nu_plugin_*.exe, LICENSE $dist
+        Copy-Item FISHLIKE.md "$dist\README.txt"
+
+        Invoke-WebRequest https://github.com/jftuga/less-Windows/releases/download/less-v668/less-x64.zip -OutFile less.zip
+        Expand-Archive less.zip less-x64
+        Copy-Item less-x64\less.exe $dist
+        Invoke-WebRequest https://github.com/jftuga/less-Windows/raw/master/LICENSE -OutFile "$dist\LICENSE-for-less.txt"
+
+        Compress-Archive -Path "$dist\*" -DestinationPath "dist\$stem.zip"
+        $hash = (Get-FileHash "dist\$stem.zip" -Algorithm SHA256).Hash.ToLower()
+        "$hash  $stem.zip" | Out-File -Encoding ascii dist\SHA256SUMS
+        Get-ChildItem $dist
+
+    - name: Publish release
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: >-
+        gh release create $env:TAG dist\nu-fishlike-*.zip dist\SHA256SUMS
+        --repo $env:GITHUB_REPOSITORY
+        --title "Nushell $env:TAG"
+        --notes-file FISHLIKE.md

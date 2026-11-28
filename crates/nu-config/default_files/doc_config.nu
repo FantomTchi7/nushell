@@ -328,6 +328,10 @@ $env.config.completions.partial = true
 # Default: false
 $env.config.completions.persistent_menus = false
 
+# completions.insert (bool): Insert the selected completion while moving through the menu.
+# Default: false
+$env.config.completions.insert = false
+
 # completions.use_ls_colors (bool): Apply LS_COLORS to file/path completions.
 # true: Use LS_COLORS for styling file completions.
 # false: Don't use LS_COLORS.
